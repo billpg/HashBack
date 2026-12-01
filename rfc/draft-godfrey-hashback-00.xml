@@ -138,8 +138,7 @@
           <xref target="RFC8446"/>) and HTTP Message Signatures
           <xref target="RFC9421"/> are well-established ways for one
           service to authenticate to another, and are the better choice in
-          many deployments. Both, however, rest on a private key (or, for
-          the MAC form of HTTP Message Signatures, a shared secret) held by
+          many deployments. Both, however, rest on a private key or a shared secret held by
           the calling service, which is the long-term credential described
           above. Each also needs that key or certificate to be provisioned,
           registered with or trusted by every service that will verify it,
@@ -237,7 +236,7 @@
         Verifier computes the same hash itself from the bytes it received
         and compares the two values. If they match, the Verifier has
         confirmed that whoever controls the Verify URL endorses this
-        specific request, and processes it accordingly.
+        specific request, and treats it as authenticated as that Prover.
       </t>
       <t>
         Two independent HTTPS connections are used: the original request,
@@ -264,13 +263,18 @@
         plausibly publish content there.
       </t>
       <t>
-        A single fixed URL, or a URL varying only in a query string
-        parameter or a restricted path segment, is appropriate. A URL
-        prefix that could allow the Prover's other users to publish
-        arbitrary content (for example, a path serving user comments or a
-        public wiki) is not, because it would let an unrelated party
-        impersonate the Prover by publishing a hash of their own choosing
-        under that same prefix.
+        A URL varying only in a query string parameter or a restricted
+        path segment is appropriate, because the Prover can then publish a
+        different hash for each request it has outstanding. A single fixed
+        URL is suitable only for a Prover that never has more than one
+        authenticated request in flight, since the Verify URL holds one
+        hash at a time: publishing a second hash would replace the first,
+        and the first Verifier's fetch would then fail. A URL prefix that
+        could allow the Prover's other users to publish arbitrary content
+        (for example, a path serving user comments or a public wiki) is not
+        appropriate, because it would let an unrelated party impersonate
+        the Prover by publishing a hash of their own choosing under that
+        same prefix.
       </t>
       <t>Examples of acceptable and unacceptable declarations:</t>
       <table anchor="verify-examples">
@@ -360,12 +364,9 @@ Authorization = "HashBack" 1*SP token68
             content delivery networks can rewrite the HTTP
             <tt>Host</tt> header, this property carries an authoritative
             copy included in the hashed material, so there is no ambiguity
-            about which name the Prover intended. The Verifier
-            <bcp14>MUST</bcp14> reject any request whose <tt>Host</tt>
-            property does not match one of its own recognized names,
-            including generic names such as "<tt>localhost</tt>" that
-            belong to no specific service. See
-            <xref target="relay-attack"/>.
+            about which name the Prover intended. The Verifier checks
+            that this is a name it recognizes as its own (see
+            <xref target="checks"/> and <xref target="relay-attack"/>).
           </dd>
           <dt>Now:</dt>
           <dd>
@@ -377,9 +378,9 @@ Authorization = "HashBack" 1*SP token68
             Verifiers <bcp14>MUST</bcp14> use an integer type wider than 32
             bits when generating or reading this value, so that this
             mechanism continues to function beyond the year 2038.
-            The Verifier <bcp14>SHOULD</bcp14> reject a request if this
-            value is too far from its own clock; this document does not
-            mandate a specific threshold, leaving that to the Verifier's
+            The Verifier checks this value against its own clock (see
+            <xref target="checks"/>); this document does not mandate a
+            specific tolerance, leaving that entirely to the Verifier's
             own configuration.
           </dd>
           <dt>Unus:</dt>
@@ -391,11 +392,13 @@ Authorization = "HashBack" 1*SP token68
             attacker; the security of this exchange depends on this value,
             and only this value, being unpredictable (see
             <xref target="predictability"/>). A Prover
-            <bcp14>MUST NOT</bcp14> reuse a <tt>Unus</tt> value across
-            requests. A Verifier <bcp14>SHOULD</bcp14> reject any request
-            reusing a <tt>Unus</tt> value it has already seen within its
-            configured <tt>Now</tt> tolerance window. See
-            <xref target="replay"/>.
+            <bcp14>MUST</bcp14> generate a fresh <tt>Unus</tt> value for
+            every request. It has no need to remember past values, as a
+            cryptographically secure generator will not repeat itself in
+            practice. A Verifier <bcp14>SHOULD NOT</bcp14> treat a request
+            as authenticated if it reuses a <tt>Unus</tt> value the
+            Verifier has already accepted within its configured
+            <tt>Now</tt> tolerance window. See <xref target="replay"/>.
           </dd>
           <dt>Verify:</dt>
           <dd>
@@ -522,10 +525,10 @@ Authorization: HashBack
         <tt>Authorization</tt> header. If the Verifier cannot retrieve a
         matching hash - because of a network failure, an unexpected status
         code, a certificate problem, or a mismatched value - it
-        <bcp14>MUST</bcp14> treat the request as unauthenticated and
-        respond with a suitable HTTP error, with enough detail in the
-        response to help a reasonably experienced developer correct the
-        problem.
+        <bcp14>MUST</bcp14> treat the request as unauthenticated. How it
+        responds is its own decision, though a response that explains the
+        failure in enough detail to help a reasonably experienced developer
+        correct the problem is helpful.
       </t>
     </section>
 
@@ -552,7 +555,9 @@ Authorization: HashBack
         </li>
         <li>
           The <tt>Host</tt> property is a name this Verifier recognizes as
-          itself (see <xref target="relay-attack"/>).
+          itself, which excludes generic names such as
+          "<tt>localhost</tt>" that belong to no specific service (see
+          <xref target="relay-attack"/>).
         </li>
         <li>
           The <tt>Now</tt> property is within the Verifier's configured
@@ -560,8 +565,9 @@ Authorization: HashBack
         </li>
         <li>
           The <tt>Unus</tt> property is well-formed, meaning that it
-          Base64-decodes to exactly 16 bytes, and, if replay protection is
-          configured, has not already been seen.
+          Base64-decodes to exactly 16 bytes, and, unless the Verifier
+          has chosen to forgo replay protection (see
+          <xref target="replay"/>), has not already been accepted.
         </li>
         <li>
           The <tt>Verify</tt> property is an HTTPS URL the Verifier can
@@ -577,11 +583,10 @@ Authorization: HashBack
       <t>
         If every check passes, the Verifier treats the request as
         authenticated as the Prover identity associated with the
-        <tt>Verify</tt> URL, and proceeds to process the request that
-        carried the header. If any check fails, the Verifier
-        <bcp14>MUST NOT</bcp14> process the request and
-        <bcp14>SHOULD</bcp14> respond with an HTTP <tt>4xx</tt> status
-        code.
+        <tt>Verify</tt> URL. What that identity is then permitted to do is
+        for the Verifier's own authorization policy to decide. If any check
+        fails, the Verifier <bcp14>MUST NOT</bcp14> treat the request as
+        authenticated. How it otherwise responds is up to the Verifier.
       </t>
     </section>
 
@@ -661,11 +666,11 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
           original Prover. Because <tt>Host</tt> is included in the hashed
           material, a forwarded request would carry the wrong
           <tt>Host</tt> value for the third Verifier, and
-          <xref target="checks"/> requires that value be rejected. For this
-          reason, a Verifier <bcp14>MUST</bcp14> reject any request whose
-          <tt>Host</tt> property is not a name it recognizes as its own,
-          including generic names such as "<tt>localhost</tt>" that could
-          belong to any server.
+          <xref target="checks"/> requires a Verifier to check that
+          <tt>Host</tt> is a name it recognizes as its own. A request that
+          fails that check is not treated as authenticated. A generic name
+          such as "<tt>localhost</tt>" does not count as recognized,
+          because it could belong to any server.
         </t>
       </section>
 
@@ -680,9 +685,9 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
           different Verifier, because doing so requires finding a JSON
           object - including a <tt>Unus</tt> value - that hashes to that
           same value, which is computationally infeasible against SHA-256.
-          Implementations therefore <bcp14>MUST</bcp14> generate
-          <tt>Unus</tt> using a cryptographically secure random number
-          generator, and <bcp14>MUST NOT</bcp14> reuse a value.
+          Implementations therefore <bcp14>MUST</bcp14> generate a fresh
+          <tt>Unus</tt> value for every request, using a cryptographically
+          secure random number generator.
         </t>
       </section>
 
@@ -691,17 +696,24 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
         <t>
           A captured request is accepted only if its <tt>Now</tt> is within
           the Verifier's tolerance, its <tt>Host</tt> names that Verifier,
-          its <tt>Unus</tt> has not been seen before, and the Verify URL
-          still returns the matching hash. A Verifier that wants replay
-          protection <bcp14>MUST</bcp14> remember each <tt>Unus</tt> for at
-          least as long as the request remains acceptable, which is until
-          <tt>Now</tt> plus the tolerance. A Prover <bcp14>SHOULD</bcp14>
-          stop serving a verification hash once the Verifier's window has
-          passed, and <bcp14>MAY</bcp14> serve it only once.
+          its <tt>Unus</tt> has not been accepted before, and the Verify URL
+          still returns the matching hash. A Verifier
+          <bcp14>SHOULD</bcp14> therefore remember each <tt>Unus</tt> it
+          accepts until <tt>Now</tt> plus the tolerance, after which the
+          request is no longer acceptable anyway. It should record the
+          value only once the request has passed every other check, so that
+          unauthenticated requests cannot fill the record, and the check and
+          the recording need to be one atomic step so that two concurrent
+          copies of a request cannot both succeed.
         </t>
         <t>
-          Without <tt>Unus</tt> tracking or hash expiry, a captured request
-          can be replayed until its <tt>Now</tt> is out of tolerance.
+          A Verifier that does not track <tt>Unus</tt> values accepts that
+          a captured request can be replayed to it until its <tt>Now</tt>
+          is out of tolerance. A Prover <bcp14>MAY</bcp14> limit that
+          exposure by ceasing to serve a verification hash after a period
+          of its own choosing, but it cannot know any Verifier's tolerance
+          and so this supplements, rather than replaces, tracking by the
+          Verifier.
         </t>
       </section>
 

@@ -1234,11 +1234,11 @@ li > p:last-of-type:only-child {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">HashBack</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Godfrey</td>
-<td class="center">Expires 3 May 2027</td>
+<td class="center">Expires 4 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1249,12 +1249,12 @@ li > p:last-of-type:only-child {
 <dd class="workgroup">Network Working Group</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-30" class="published">30 October 2026</time>
+<time datetime="2026-12-01" class="published">1 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-03">3 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-04">4 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1325,7 +1325,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 3 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 4 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1493,8 +1493,7 @@ li > p:last-of-type:only-child {
           <span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span>) and HTTP Message Signatures
           <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span> are well-established ways for one
           service to authenticate to another, and are the better choice in
-          many deployments. Both, however, rest on a private key (or, for
-          the MAC form of HTTP Message Signatures, a shared secret) held by
+          many deployments. Both, however, rest on a private key or a shared secret held by
           the calling service, which is the long-term credential described
           above. Each also needs that key or certificate to be provisioned,
           registered with or trusted by every service that will verify it,
@@ -1599,7 +1598,7 @@ li > p:last-of-type:only-child {
         Verifier computes the same hash itself from the bytes it received
         and compares the two values. If they match, the Verifier has
         confirmed that whoever controls the Verify URL endorses this
-        specific request, and processes it accordingly.<a href="#section-3-2" class="pilcrow">¶</a></p>
+        specific request, and treats it as authenticated as that Prover.<a href="#section-3-2" class="pilcrow">¶</a></p>
 <p id="section-3-3">
         Two independent HTTPS connections are used: the original request,
         and the Verifier's GET request to the Verify URL. Because TLS
@@ -1626,13 +1625,18 @@ li > p:last-of-type:only-child {
         <span class="bcp14">MUST</span> be narrow enough that no other party could
         plausibly publish content there.<a href="#section-4-1" class="pilcrow">¶</a></p>
 <p id="section-4-2">
-        A single fixed URL, or a URL varying only in a query string
-        parameter or a restricted path segment, is appropriate. A URL
-        prefix that could allow the Prover's other users to publish
-        arbitrary content (for example, a path serving user comments or a
-        public wiki) is not, because it would let an unrelated party
-        impersonate the Prover by publishing a hash of their own choosing
-        under that same prefix.<a href="#section-4-2" class="pilcrow">¶</a></p>
+        A URL varying only in a query string parameter or a restricted
+        path segment is appropriate, because the Prover can then publish a
+        different hash for each request it has outstanding. A single fixed
+        URL is suitable only for a Prover that never has more than one
+        authenticated request in flight, since the Verify URL holds one
+        hash at a time: publishing a second hash would replace the first,
+        and the first Verifier's fetch would then fail. A URL prefix that
+        could allow the Prover's other users to publish arbitrary content
+        (for example, a path serving user comments or a public wiki) is not
+        appropriate, because it would let an unrelated party impersonate
+        the Prover by publishing a hash of their own choosing under that
+        same prefix.<a href="#section-4-2" class="pilcrow">¶</a></p>
 <p id="section-4-3">Examples of acceptable and unacceptable declarations:<a href="#section-4-3" class="pilcrow">¶</a></p>
 <span id="name-verify-url-range-examples"></span><div id="verify-examples">
 <table class="center" id="table-1">
@@ -1735,12 +1739,9 @@ Authorization = "HashBack" 1*SP token68
             content delivery networks can rewrite the HTTP
             <code>Host</code> header, this property carries an authoritative
             copy included in the hashed material, so there is no ambiguity
-            about which name the Prover intended. The Verifier
-            <span class="bcp14">MUST</span> reject any request whose <code>Host</code>
-            property does not match one of its own recognized names,
-            including generic names such as "<code>localhost</code>" that
-            belong to no specific service. See
-            <a href="#relay-attack" class="auto internal xref">Section 10.2</a>.<a href="#section-5.1-2.4" class="pilcrow">¶</a>
+            about which name the Prover intended. The Verifier checks
+            that this is a name it recognizes as its own (see
+            <a href="#checks" class="auto internal xref">Section 7</a> and <a href="#relay-attack" class="auto internal xref">Section 10.2</a>).<a href="#section-5.1-2.4" class="pilcrow">¶</a>
 </dd>
           <dd class="break"></dd>
 <dt id="section-5.1-2.5">Now:</dt>
@@ -1752,9 +1753,9 @@ Authorization = "HashBack" 1*SP token68
             Verifiers <span class="bcp14">MUST</span> use an integer type wider than 32
             bits when generating or reading this value, so that this
             mechanism continues to function beyond the year 2038.
-            The Verifier <span class="bcp14">SHOULD</span> reject a request if this
-            value is too far from its own clock; this document does not
-            mandate a specific threshold, leaving that to the Verifier's
+            The Verifier checks this value against its own clock (see
+            <a href="#checks" class="auto internal xref">Section 7</a>); this document does not mandate a
+            specific tolerance, leaving that entirely to the Verifier's
             own configuration.<a href="#section-5.1-2.6" class="pilcrow">¶</a>
 </dd>
           <dd class="break"></dd>
@@ -1767,11 +1768,13 @@ Authorization = "HashBack" 1*SP token68
             attacker; the security of this exchange depends on this value,
             and only this value, being unpredictable (see
             <a href="#predictability" class="auto internal xref">Section 10.3</a>). A Prover
-            <span class="bcp14">MUST NOT</span> reuse a <code>Unus</code> value across
-            requests. A Verifier <span class="bcp14">SHOULD</span> reject any request
-            reusing a <code>Unus</code> value it has already seen within its
-            configured <code>Now</code> tolerance window. See
-            <a href="#replay" class="auto internal xref">Section 10.4</a>.<a href="#section-5.1-2.8" class="pilcrow">¶</a>
+            <span class="bcp14">MUST</span> generate a fresh <code>Unus</code> value for
+            every request. It has no need to remember past values, as a
+            cryptographically secure generator will not repeat itself in
+            practice. A Verifier <span class="bcp14">SHOULD NOT</span> treat a request
+            as authenticated if it reuses a <code>Unus</code> value the
+            Verifier has already accepted within its configured
+            <code>Now</code> tolerance window. See <a href="#replay" class="auto internal xref">Section 10.4</a>.<a href="#section-5.1-2.8" class="pilcrow">¶</a>
 </dd>
           <dd class="break"></dd>
 <dt id="section-5.1-2.9">Verify:</dt>
@@ -1926,10 +1929,10 @@ Authorization: HashBack
         <code>Authorization</code> header. If the Verifier cannot retrieve a
         matching hash - because of a network failure, an unexpected status
         code, a certificate problem, or a mismatched value - it
-        <span class="bcp14">MUST</span> treat the request as unauthenticated and
-        respond with a suitable HTTP error, with enough detail in the
-        response to help a reasonably experienced developer correct the
-        problem.<a href="#section-6-11" class="pilcrow">¶</a></p>
+        <span class="bcp14">MUST</span> treat the request as unauthenticated. How it
+        responds is its own decision, though a response that explains the
+        failure in enough detail to help a reasonably experienced developer
+        correct the problem is helpful.<a href="#section-6-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="checks">
@@ -1957,7 +1960,9 @@ Authorization: HashBack
 </li>
         <li id="section-7-2.3">
           The <code>Host</code> property is a name this Verifier recognizes as
-          itself (see <a href="#relay-attack" class="auto internal xref">Section 10.2</a>).<a href="#section-7-2.3" class="pilcrow">¶</a>
+          itself, which excludes generic names such as
+          "<code>localhost</code>" that belong to no specific service (see
+          <a href="#relay-attack" class="auto internal xref">Section 10.2</a>).<a href="#section-7-2.3" class="pilcrow">¶</a>
 </li>
         <li id="section-7-2.4">
           The <code>Now</code> property is within the Verifier's configured
@@ -1965,8 +1970,9 @@ Authorization: HashBack
 </li>
         <li id="section-7-2.5">
           The <code>Unus</code> property is well-formed, meaning that it
-          Base64-decodes to exactly 16 bytes, and, if replay protection is
-          configured, has not already been seen.<a href="#section-7-2.5" class="pilcrow">¶</a>
+          Base64-decodes to exactly 16 bytes, and, unless the Verifier
+          has chosen to forgo replay protection (see
+          <a href="#replay" class="auto internal xref">Section 10.4</a>), has not already been accepted.<a href="#section-7-2.5" class="pilcrow">¶</a>
 </li>
         <li id="section-7-2.6">
           The <code>Verify</code> property is an HTTPS URL the Verifier can
@@ -1982,11 +1988,10 @@ Authorization: HashBack
 <p id="section-7-3">
         If every check passes, the Verifier treats the request as
         authenticated as the Prover identity associated with the
-        <code>Verify</code> URL, and proceeds to process the request that
-        carried the header. If any check fails, the Verifier
-        <span class="bcp14">MUST NOT</span> process the request and
-        <span class="bcp14">SHOULD</span> respond with an HTTP <code>4xx</code> status
-        code.<a href="#section-7-3" class="pilcrow">¶</a></p>
+        <code>Verify</code> URL. What that identity is then permitted to do is
+        for the Verifier's own authorization policy to decide. If any check
+        fails, the Verifier <span class="bcp14">MUST NOT</span> treat the request as
+        authenticated. How it otherwise responds is up to the Verifier.<a href="#section-7-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="www-authenticate">
@@ -2076,11 +2081,11 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
           original Prover. Because <code>Host</code> is included in the hashed
           material, a forwarded request would carry the wrong
           <code>Host</code> value for the third Verifier, and
-          <a href="#checks" class="auto internal xref">Section 7</a> requires that value be rejected. For this
-          reason, a Verifier <span class="bcp14">MUST</span> reject any request whose
-          <code>Host</code> property is not a name it recognizes as its own,
-          including generic names such as "<code>localhost</code>" that could
-          belong to any server.<a href="#section-10.2-1" class="pilcrow">¶</a></p>
+          <a href="#checks" class="auto internal xref">Section 7</a> requires a Verifier to check that
+          <code>Host</code> is a name it recognizes as its own. A request that
+          fails that check is not treated as authenticated. A generic name
+          such as "<code>localhost</code>" does not count as recognized,
+          because it could belong to any server.<a href="#section-10.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="predictability">
@@ -2097,9 +2102,9 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
           different Verifier, because doing so requires finding a JSON
           object - including a <code>Unus</code> value - that hashes to that
           same value, which is computationally infeasible against SHA-256.
-          Implementations therefore <span class="bcp14">MUST</span> generate
-          <code>Unus</code> using a cryptographically secure random number
-          generator, and <span class="bcp14">MUST NOT</span> reuse a value.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
+          Implementations therefore <span class="bcp14">MUST</span> generate a fresh
+          <code>Unus</code> value for every request, using a cryptographically
+          secure random number generator.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="replay">
@@ -2110,16 +2115,23 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
 <p id="section-10.4-1">
           A captured request is accepted only if its <code>Now</code> is within
           the Verifier's tolerance, its <code>Host</code> names that Verifier,
-          its <code>Unus</code> has not been seen before, and the Verify URL
-          still returns the matching hash. A Verifier that wants replay
-          protection <span class="bcp14">MUST</span> remember each <code>Unus</code> for at
-          least as long as the request remains acceptable, which is until
-          <code>Now</code> plus the tolerance. A Prover <span class="bcp14">SHOULD</span>
-          stop serving a verification hash once the Verifier's window has
-          passed, and <span class="bcp14">MAY</span> serve it only once.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
+          its <code>Unus</code> has not been accepted before, and the Verify URL
+          still returns the matching hash. A Verifier
+          <span class="bcp14">SHOULD</span> therefore remember each <code>Unus</code> it
+          accepts until <code>Now</code> plus the tolerance, after which the
+          request is no longer acceptable anyway. It should record the
+          value only once the request has passed every other check, so that
+          unauthenticated requests cannot fill the record, and the check and
+          the recording need to be one atomic step so that two concurrent
+          copies of a request cannot both succeed.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
 <p id="section-10.4-2">
-          Without <code>Unus</code> tracking or hash expiry, a captured request
-          can be replayed until its <code>Now</code> is out of tolerance.<a href="#section-10.4-2" class="pilcrow">¶</a></p>
+          A Verifier that does not track <code>Unus</code> values accepts that
+          a captured request can be replayed to it until its <code>Now</code>
+          is out of tolerance. A Prover <span class="bcp14">MAY</span> limit that
+          exposure by ceasing to serve a verification hash after a period
+          of its own choosing, but it cannot know any Verifier's tolerance
+          and so this supplements, rather than replaces, tracking by the
+          Verifier.<a href="#section-10.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="ssrf">
