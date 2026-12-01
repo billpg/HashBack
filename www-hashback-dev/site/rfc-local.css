@@ -1,0 +1,8 @@
+/* Local style overrides for the xml2rfc rendering of the Internet-Draft
+ * (draft-godfrey-hashback-00.html).
+ *
+ * xml2rfc's HTML output always links to this file, after its own built-in
+ * styles, as the place for site-specific tweaks. It is deliberately empty of
+ * rules so the draft looks exactly as xml2rfc renders it. Keeping the file here
+ * means that link resolves instead of being a broken reference, and it survives
+ * the draft being re-rendered. */
