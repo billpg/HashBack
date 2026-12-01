@@ -32,17 +32,18 @@
 
     <abstract>
       <t>
-        HashBack is a two-step authentication exchange carried over HTTPS/TLS
-        that allows one HTTP server to authenticate another, without either
-        party holding a long-term shared secret, bearer token, or private
-        key. It is intended for unattended services, such as those running
-        in the cloud, which would otherwise have to keep such a credential
-        where an attacker could copy it. A prover demonstrates its identity by publishing a short cryptographic
-        hash on a website it controls; the verifier of a request fetches
-        that hash over a second, independent HTTPS connection and compares
-        it against a value it calculates itself. If the two values match,
-        the verifier is reassured that the prover is who it claims to be.
-        This document describes the HashBack exchange, the format of the
+        HashBack is a two-step authentication exchange carried over
+        HTTPS/TLS that allows one HTTP server to authenticate another,
+        without either party holding a long-term shared secret, bearer
+        token, or private key. It is intended for unattended services, such
+        as those running in the cloud, which would otherwise have to keep
+        such a credential where an attacker could copy it. A prover
+        demonstrates its identity by publishing a short cryptographic hash
+        on a website it controls; the verifier of a request fetches that
+        hash over a second, independent HTTPS connection and compares it
+        against a value it calculates itself. If the two values match, the
+        verifier is reassured that the prover is who it claims to be. This
+        document describes the HashBack exchange, the format of the
         <tt>Authorization</tt> header it defines, and the security
         considerations that apply to implementations.
       </t>
@@ -52,8 +53,8 @@
       <name>Note to the RFC Editor</name>
       <t>
         This document uses "NNNN" as a placeholder for its own RFC number
-        in the Version string "RFC_NNNN" (see the <tt>Version</tt> member in
-        <xref target="json-props"/>, and the example
+        in the Version string "RFC_NNNN" (see the <tt>Version</tt> member
+        in <xref target="json-props"/>, and the example
         <tt>WWW-Authenticate</tt> header that follows the discovery
         description). Please replace every occurrence of NNNN with the
         number assigned to this document, then remove this note.
@@ -98,14 +99,14 @@
       <t>
         The motivation for HashBack is to avoid all of that: a calling
         service should not have to hold any long-term private key, token,
-        or password in order to prove who it is. Instead, it relies on a property both parties already have if they
-        are communicating over HTTPS at all: each side runs a TLS-secured
-        web server that the other side can reach. HashBack uses this in a
-        manner similar to a phone call placed to a trusted number and then
-        immediately hung up so the other side can call back: the prover
-        tells the verifier "I am the operator of this URL - call me back
-        there to check", and publishes a value at that URL for the
-        verifier to retrieve.
+        or password in order to prove who it is. Instead, it relies on a
+        property both parties already have if they are communicating over
+        HTTPS at all: each side runs a TLS-secured web server that the
+        other side can reach. HashBack uses this in a manner similar to a
+        phone call placed to a trusted number and then immediately hung up
+        so the other side can call back: the prover tells the verifier "I
+        am the operator of this URL - call me back there to check", and
+        publishes a value at that URL for the verifier to retrieve.
       </t>
       <t>
         This does not make a compromised host harmless: an attacker in
@@ -128,7 +129,8 @@
       <t>
         This document is an early, individual Internet-Draft. It has not
         been adopted by any IETF working group. It is published to invite
-        review and comment ahead of a future submission for standardization.
+        review and comment ahead of a future submission for
+        standardization.
       </t>
 
       <section anchor="comparison" numbered="true" toc="default">
@@ -138,15 +140,16 @@
           <xref target="RFC8446"/>) and HTTP Message Signatures
           <xref target="RFC9421"/> are well-established ways for one
           service to authenticate to another, and are the better choice in
-          many deployments. Both, however, rest on a private key or a shared secret held by
-          the calling service, which is the long-term credential described
-          above. Each also needs that key or certificate to be provisioned,
-          registered with or trusted by every service that will verify it,
-          and rotated. Mutual TLS has a further operational cost: the
-          client certificate is checked during the TLS handshake, so it
-          does not survive a load balancer, CDN, or other intermediary that
-          terminates TLS in front of the Verifier, unless that intermediary
-          forwards the identity some other way.
+          many deployments. Both, however, rest on a private key or a
+          shared secret held by the calling service, which is the long-term
+          credential described above. Each also needs that key or
+          certificate to be provisioned, registered with or trusted by
+          every service that will verify it, and rotated. Mutual TLS has a
+          further operational cost: the client certificate is checked
+          during the TLS handshake, so it does not survive a load balancer,
+          CDN, or other intermediary that terminates TLS in front of the
+          Verifier, unless that intermediary forwards the identity some
+          other way.
         </t>
         <t>
           HashBack trades these costs for others. The Verifier makes an
@@ -168,13 +171,14 @@
       <name>Terminology and Notation</name>
       <t>
         The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>",
-        "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>", "<bcp14>SHALL
-        NOT</bcp14>", "<bcp14>SHOULD</bcp14>", "<bcp14>SHOULD NOT</bcp14>",
-        "<bcp14>RECOMMENDED</bcp14>", "<bcp14>NOT RECOMMENDED</bcp14>",
-        "<bcp14>MAY</bcp14>", and "<bcp14>OPTIONAL</bcp14>" in this document
-        are to be interpreted as described in BCP&nbsp;14
-        <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only
-        when, they appear in all capitals, as shown here.
+        "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>",
+        "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>",
+        "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>",
+        "<bcp14>NOT RECOMMENDED</bcp14>", "<bcp14>MAY</bcp14>", and
+        "<bcp14>OPTIONAL</bcp14>" in this document are to be interpreted as
+        described in BCP&nbsp;14 <xref target="RFC2119"/>
+        <xref target="RFC8174"/> when, and only when, they appear in all
+        capitals, as shown here.
       </t>
       <t>
         This document additionally uses the following terms:
@@ -206,7 +210,8 @@
         <dt>Verification hash:</dt>
         <dd>
           The Base64-encoded SHA-256 hash of a request's JSON object,
-          preceded by the Domain Separation Prefix, as described in <xref target="hashing"/>.
+          preceded by the Domain Separation Prefix, as described in
+          <xref target="hashing"/>.
         </dd>
         <dt>Domain Separation Prefix:</dt>
         <dd>
@@ -252,15 +257,15 @@
     <section anchor="prereq" numbered="true" toc="default">
       <name>Prerequisite: Declaring a Verify URL Range</name>
       <t>
-        Before this exchange can take place, the Verifier <bcp14>MUST</bcp14>
-        have a way to map an incoming Verify URL to a specific, known Prover
-        identity. Exactly how this mapping is established and stored is
-        outside the scope of this document (it might be an entry in a
-        configuration file, a row in a database populated through a
-        self-service web portal, or a value baked into deployment
-        configuration), but the range of URLs accepted for any one Prover
-        <bcp14>MUST</bcp14> be narrow enough that no other party could
-        plausibly publish content there.
+        Before this exchange can take place, the Verifier
+        <bcp14>MUST</bcp14> have a way to map an incoming Verify URL to a
+        specific, known Prover identity. Exactly how this mapping is
+        established and stored is outside the scope of this document (it
+        might be an entry in a configuration file, a row in a database
+        populated through a self-service web portal, or a value baked into
+        deployment configuration), but the range of URLs accepted for any
+        one Prover <bcp14>MUST</bcp14> be narrow enough that no other party
+        could plausibly publish content there.
       </t>
       <t>
         A URL varying only in a query string parameter or a restricted
@@ -428,7 +433,8 @@ Authorization = "HashBack" 1*SP token68
 ]]></sourcecode>
         <t>
           is Base64-encoded and sent as the following
-          <tt>Authorization</tt> header field, with line breaks added for presentation only:
+          <tt>Authorization</tt> header field, with line breaks added for
+          presentation only:
         </t>
         <sourcecode type="http-message" anchor="example-auth-header"><![CDATA[
 Authorization: HashBack
@@ -477,12 +483,12 @@ Authorization: HashBack
       </t>
       <t>
         The Domain Separation Prefix is NOT a secret. Its only purpose is
-        domain separation: to ensure a HashBack verification hash cannot be confused with, or
-        produced by, an unrelated general-purpose hashing service, since
-        that service would not have prepended this same value. It was
-        generated using PBKDF2 with the following parameters, provided
-        here for transparency and reproducibility rather than as part of
-        the algorithm implementers need to run:
+        domain separation: to ensure a HashBack verification hash cannot be
+        confused with, or produced by, an unrelated general-purpose hashing
+        service, since that service would not have prepended this same
+        value. It was generated using PBKDF2 with the following parameters,
+        provided here for transparency and reproducibility rather than as
+        part of the algorithm implementers need to run:
       </t>
       <dl newline="false" spacing="compact">
         <dt>Password:</dt><dd>"HashBack is dedicated to my Treacle."</dd>
@@ -696,15 +702,15 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
         <t>
           A captured request is accepted only if its <tt>Now</tt> is within
           the Verifier's tolerance, its <tt>Host</tt> names that Verifier,
-          its <tt>Unus</tt> has not been accepted before, and the Verify URL
-          still returns the matching hash. A Verifier
+          its <tt>Unus</tt> has not been accepted before, and the Verify
+          URL still returns the matching hash. A Verifier
           <bcp14>SHOULD</bcp14> therefore remember each <tt>Unus</tt> it
           accepts until <tt>Now</tt> plus the tolerance, after which the
           request is no longer acceptable anyway. It should record the
           value only once the request has passed every other check, so that
-          unauthenticated requests cannot fill the record, and the check and
-          the recording need to be one atomic step so that two concurrent
-          copies of a request cannot both succeed.
+          unauthenticated requests cannot fill the record, and the check
+          and the recording need to be one atomic step so that two
+          concurrent copies of a request cannot both succeed.
         </t>
         <t>
           A Verifier that does not track <tt>Unus</tt> values accepts that
@@ -744,9 +750,9 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
           A domain name is not evidence that the address behind it is
           public. Anyone can publish a DNS record, for a name they control,
           that points to an address inside the Verifier's own network: a
-          loopback, private-use, link-local, or unique-local address, or
-          an address such as a cloud provider's instance metadata service.
-          A Verify URL inside a declared range is not safe from this either,
+          loopback, private-use, link-local, or unique-local address, or an
+          address such as a cloud provider's instance metadata service. A
+          Verify URL inside a declared range is not safe from this either,
           because a record for it can be changed after the range was
           declared. A Verifier <bcp14>SHOULD</bcp14> therefore resolve the
           host name itself and connect only to a resolved address that is
