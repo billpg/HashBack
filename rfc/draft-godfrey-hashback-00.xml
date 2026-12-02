@@ -715,11 +715,25 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
         <t>
           A Verifier that does not track <tt>Unus</tt> values accepts that
           a captured request can be replayed to it until its <tt>Now</tt>
-          is out of tolerance. A Prover <bcp14>MAY</bcp14> limit that
-          exposure by ceasing to serve a verification hash after a period
-          of its own choosing, but it cannot know any Verifier's tolerance
-          and so this supplements, rather than replaces, tracking by the
-          Verifier.
+          is out of tolerance. A Prover has its own interest in preventing
+          replay, because a replayed request is treated as coming from the
+          Prover, and it can act without any cooperation from the Verifier.
+          A Prover
+          <bcp14>SHOULD</bcp14> therefore stop serving a request's
+          verification hash once the request that carried it has completed
+          or been abandoned. The Prover can tell when that is without
+          knowing any Verifier's tolerance. This closes the replay window
+          for a Verifier that does not track <tt>Unus</tt> values and adds
+          a second layer for one that does, but it does not replace
+          tracking by the Verifier: a replay arriving while the original
+          request is still in flight is not prevented.
+        </t>
+        <t>
+          Stopping service has no effect on a copy held by a cache, so a
+          Prover <bcp14>SHOULD</bcp14> also serve the verification hash
+          with a <tt>Cache-Control</tt> header field containing the
+          <tt>no-store</tt> directive
+          (<xref target="RFC9111" section="5.2.2.5"/>).
         </t>
       </section>
 
@@ -867,6 +881,17 @@ WWW-Authenticate: HashBack version="RFC_NNNN,BILLPG_DRAFT_4.2"
         </front>
         <seriesInfo name="STD" value="97"/>
         <seriesInfo name="RFC" value="9110"/>
+      </reference>
+      <reference anchor="RFC9111" target="https://www.rfc-editor.org/info/rfc9111">
+        <front>
+          <title>HTTP Caching</title>
+          <author initials="R." surname="Fielding" fullname="R. Fielding" role="editor"/>
+          <author initials="M." surname="Nottingham" fullname="M. Nottingham" role="editor"/>
+          <author initials="J." surname="Reschke" fullname="J. Reschke" role="editor"/>
+          <date year="2022" month="June"/>
+        </front>
+        <seriesInfo name="STD" value="98"/>
+        <seriesInfo name="RFC" value="9111"/>
       </reference>
       <reference anchor="RFC4648" target="https://www.rfc-editor.org/info/rfc4648">
         <front>
